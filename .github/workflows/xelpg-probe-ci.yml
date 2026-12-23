@@ -1,0 +1,32 @@
+name: Xe-LPG probe source CI
+
+on:
+  pull_request:
+    paths:
+      - "xelpg-probe/**"
+      - "docs/xelpg/**"
+      - ".github/workflows/xelpg-probe-ci.yml"
+  push:
+    branches:
+      - master
+      - "port/**"
+    paths:
+      - "xelpg-probe/**"
+      - "docs/xelpg/**"
+      - ".github/workflows/xelpg-probe-ci.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: xelpg-probe-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  source-contract:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Validate portable source contract
+        run: python3 -m unittest discover -s xelpg-probe/tests -p 'test_*.py' -v
