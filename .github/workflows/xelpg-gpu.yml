@@ -1,0 +1,45 @@
+name: Xe-LPG hardware smoke test
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_gpu:
+        description: "Run on the dedicated self-hosted Xe-LPG WSL2 runner"
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: xelpg-gpu-manual
+  cancel-in-progress: false
+
+jobs:
+  gpu-smoke:
+    if: inputs.run_gpu == true && github.actor == 'ahmedaisar' && github.ref == 'refs/heads/port/xelpg-runtime'
+    runs-on: [self-hosted, linux, x64, xelpg, wsl2]
+    timeout-minutes: 15
+    steps:
+      - name: Check out trusted runtime branch
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Build and execute on Meteor Lake
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -f /opt/intel/oneapi/setvars.sh ]]; then
+            # Load oneAPI in this same step; GitHub Actions steps use separate shells.
+            # shellcheck disable=SC1091
+            source /opt/intel/oneapi/setvars.sh --force
+          fi
+          test -e /dev/dxg
+          command -v icpx
+          command -v cmake
+          command -v ninja
+          cmake -S xelpg-probe -B "$RUNNER_TEMP/xelpg-probe" \
+            -G Ninja -DCMAKE_CXX_COMPILER=icpx
+          cmake --build "$RUNNER_TEMP/xelpg-probe" --parallel 2
+          XENITHIUM_XELPG_EXPECTED_DEVICE_ID=0x7d45 \
+            ctest --test-dir "$RUNNER_TEMP/xelpg-probe" --output-on-failure
