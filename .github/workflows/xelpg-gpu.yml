@@ -18,7 +18,7 @@ concurrency:
 
 jobs:
   gpu-smoke:
-    if: inputs.run_gpu == true && github.actor == 'ahmedaisar' && github.ref == 'refs/heads/port/xelpg-runtime'
+    if: inputs.run_gpu == true && github.actor == 'ahmedaisar' && github.ref == 'refs/heads/master'
     runs-on: [self-hosted, linux, x64, xelpg, wsl2]
     timeout-minutes: 15
     steps:
