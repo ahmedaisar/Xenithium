@@ -1,0 +1,30 @@
+cmake_minimum_required(VERSION 3.28)
+project(xenithium_xelpg_runtime LANGUAGES CXX)
+
+if(NOT CMAKE_CXX_COMPILER_ID MATCHES "IntelLLVM")
+  message(FATAL_ERROR "Xe-LPG runtime requires Intel oneAPI icpx; got ${CMAKE_CXX_COMPILER_ID}")
+endif()
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+
+find_package(LevelZero CONFIG QUIET)
+if(NOT LevelZero_FOUND)
+  find_library(LEVEL_ZERO_LOADER ze_loader REQUIRED)
+endif()
+
+add_library(xenithium_xelpg_runtime STATIC src/runtime.cpp)
+target_include_directories(xenithium_xelpg_runtime PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/../include)
+target_compile_options(xenithium_xelpg_runtime PRIVATE -fsycl -Wall -Wextra -Wno-unused-parameter)
+target_link_options(xenithium_xelpg_runtime PUBLIC -fsycl)
+if(LevelZero_FOUND)
+  target_link_libraries(xenithium_xelpg_runtime PUBLIC LevelZero::ze_loader)
+else()
+  target_link_libraries(xenithium_xelpg_runtime PUBLIC ${LEVEL_ZERO_LOADER})
+endif()
+
+add_executable(xenithium-xelpg-runtime src/main.cpp)
+target_compile_options(xenithium-xelpg-runtime PRIVATE -fsycl -Wall -Wextra)
+target_link_options(xenithium-xelpg-runtime PRIVATE -fsycl)
+target_link_libraries(xenithium-xelpg-runtime PRIVATE xenithium_xelpg_runtime)
